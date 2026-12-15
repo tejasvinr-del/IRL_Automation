@@ -1,0 +1,226 @@
+[
+  {
+    "source_variable": "SUBJECT",
+    "target_variable": "SUBJID",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "",
+    "target_variable": "USUBJID",
+    "function_name": "CUSTOM_FUNCTION",
+    "technical_logic": {
+      "function": "M_USUBJID",
+      "inds_ref": "CONF.DM",
+      "invar": "SUBJID",
+      "invar_ref": "SUBJID"
+    }
+  },
+  
+  {
+    "source_variable": "RECORDPOSITION",
+    "target_variable": "TMP_SPID",
+    "function_name": "IFTHEN",
+    "technical_logic": {
+      "groups": [
+        {
+          "inval_condition": "RECORDPOSITION = '' ",
+          "outvar_value": [
+            "0"
+          ],
+          "inval_ifelse": "if",
+          "invar": [
+            "RECORDPOSITION"
+          ]
+        },
+        {
+          "inval_ifelse": "else",
+          "outvar_value": "RECORDPOSITION",
+          "invar": []
+        }
+      ]
+    }
+  },
+  {
+    "source_variable": "",
+    "target_variable": "SPID",
+    "function_name": "CONCATENATE",
+    "technical_logic": {
+      "invar": [
+        [
+          "RV-"
+        ],
+        "RECORDID",
+        [
+          "-L"
+        ],
+        "TMP_SPID",
+        [
+          "-T"
+        ]
+      ],
+      "inval_delimiter": [
+        ""
+      ]
+    }
+  },
+  {
+    "source_variable": "RECORDDATE",
+    "target_variable": "DCMDATE",
+    "function_name": "SUBSTR",
+    "technical_logic": {
+      "inval_start_position": 1,
+      "inval_char_count": 10
+    }
+  },
+  {
+    "source_variable": "",
+    "target_variable": "DOMAIN",
+    "function_name": "ASSIGN",
+    "technical_logic": {
+      "inval": "{{TARGET_DATASET}}"
+    }
+  },
+  {
+    "source_variable": "PROJECT",
+    "target_variable": "STUDYID",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "",
+    "target_variable": "TMP_CVISIT",
+    "function_name": "CUSTOM_FUNCTION",
+    "technical_logic": {
+      "function": "M_VISIT_PRECONF",
+      "invar_folder": "FOLDERNAME",
+      "invar_instance": "INSTANCENAME",
+      "invar_visitid": "",
+      "inval_uns": "",
+      "outvar_visit": "VISIT",
+      "outvar_visitnum": "VISITNUM",
+      "outvar_cvisit": "CVISIT",
+      "outvar_tmpvisit": "TMP_CVISIT",
+      "inds_tv": "TV"
+    }
+  },
+  {
+    "source_variable": "VISIT",
+    "target_variable": "VISIT",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "VISITNUM",
+    "target_variable": "VISITNUM",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "CVISIT",
+    "target_variable": "CVISIT",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+  "source_variable": "",
+  "target_variable": "",
+  "function_name": "CUSTOM_FUNCTION",
+  "technical_logic": {
+    "function": "M_SDQ_R",
+    "infile": "pdl.sdq_ref_r",
+    "outvar": [
+      "SITEID",
+      "VISITNAME",
+      "VISITID",
+      "VISITINDEX",
+      "FORMREPEATKEY",
+      "ITEMGROUPREPEATKEY",
+      "DATAPAGEID",
+      "FORMID",
+      "FORMNAME",
+      "CDH_DATETIME_STAMP",
+      "SRMODTM",
+      "INSTANCENAME"
+    ]
+  }
+},
+  {
+    "source_variable": "SITEID",
+    "target_variable": "SITEID",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "ITEMGROUPREPEATKEY",
+    "target_variable": "ITEMGROUPREPEATKEY",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "VISITINDEX",
+    "target_variable": "VISITINDEX",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "FORMREPEATKEY",
+    "target_variable": "FORMREPEATKEY",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "RECORDID",
+    "target_variable": "RECORDID",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "VISITNAME",
+    "target_variable": "VISITNAME",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "VISITID",
+    "target_variable": "VISITID",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "CDH_DATETIME_STAMP",
+    "target_variable": "CDH_DATETIME_STAMP",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "DATAPAGEID",
+    "target_variable": "DATAPAGEID",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "FORMNAME",
+    "target_variable": "FORMNAME",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "FORMID",
+    "target_variable": "FORMID",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "SRMODTM",
+    "target_variable": "SRMODTM",
+    "function_name": "COPY",
+    "technical_logic": null
+  },
+  {
+    "source_variable": "INSTANCENAME",
+    "target_variable": "INSTANCENAME",
+    "function_name": "COPY",
+    "technical_logic": null
+  }
+]
