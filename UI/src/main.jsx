@@ -1,41 +1,82 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowDownToLine, ArrowRight, Check, ChevronDown, CircleAlert, FileSpreadsheet,
-  FileUp, Files, LoaderCircle, LockKeyhole, Workflow, X,
+  Archive, ArrowDownToLine, ArrowRight, Check, ChevronDown, CircleAlert, Database,
+  FileSpreadsheet, FileUp, Files, ListChecks, LoaderCircle, LockKeyhole, Workflow, X,
 } from 'lucide-react';
 import './styles.css';
 
 const inputs = {
-  als: { title: 'ALS export', help: 'Rave workbook, XML, or a ZIP containing one ALS export', accept: '.xls,.xlsx,.xlsm,.xml,.zip' },
-  irl: { title: 'IRL mapping reference', help: 'CSV or Excel with FormID or CRF names and target domains', accept: '.csv,.xls,.xlsx,.xlsm' },
-  del: { title: 'DEL reference', help: 'Target variable dictionary for the study report', accept: '.csv,.xls,.xlsx,.xlsm' },
+  als: { title: 'ALS export', help: 'Rave workbook, XML, or a ZIP containing one ALS export', accept: '.xls,.xlsx,.xlsm,.xml,.zip', icon: Database },
+  irl: { title: 'IRL mapping reference', help: 'Form IDs or CRF names and their target domains', accept: '.csv,.xls,.xlsx,.xlsm', icon: Workflow },
+  del: { title: 'DEL reference', help: 'Target variable dictionary for the study report', accept: '.csv,.xls,.xlsx,.xlsm', icon: ListChecks },
 };
 const plannedOutputs = [
-  ['CDMS specification', 'Excel'],
-  ['IRL Mapping', 'ZIP'],
-  ['Study & DEL report', 'Excel'],
+  ['CDMS specification', 'Excel', FileSpreadsheet],
+  ['IRL Mapping', 'ZIP', Archive],
+  ['Study & DEL report', 'Excel', ListChecks],
 ];
 
 function FilePicker({ id, spec, file, disabled, onChange }) {
+  const [dragging, setDragging] = useState(false);
+  const Icon = spec.icon;
   return (
     <div className="picker">
-      <div className="picker-heading"><label htmlFor={id}>{spec.title}</label></div>
-      <p id={`${id}-help`} className="field-help">{spec.help}</p>
-      <div className={`file-zone ${file ? 'has-file' : ''}`}>
-        <input id={id} type="file" accept={spec.accept} disabled={disabled} aria-describedby={`${id}-help`}
+      <span className={`input-icon input-icon--${id}`} aria-hidden="true"><Icon size={19} /></span>
+      <div className="picker-content">
+        <label htmlFor={id}>{spec.title}</label>
+        <p id={`${id}-help`} className="field-help">{spec.help}</p>
+      </div>
+      <div className={`file-zone ${file ? 'has-file' : ''} ${dragging ? 'dragging' : ''}`}
+        onDragOver={event => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = disabled ? 'none' : 'copy';
+          if (!disabled) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={event => {
+          event.preventDefault();
+          setDragging(false);
+          if (!disabled && event.dataTransfer.files[0]) onChange(event.dataTransfer.files[0]);
+        }}>
+        <input id={id} type="file" accept={spec.accept} disabled={disabled}
+          aria-describedby={`${id}-help ${id}-formats`}
           onChange={event => {
             const [chosen] = event.target.files;
             if (chosen) onChange(chosen);
             event.target.value = '';
           }} />
-        <div className="file-icon">{file ? <Check size={18} /> : <FileUp size={18} />}</div>
+        <span className="file-icon" aria-hidden="true">{file ? <Check size={17} /> : <FileUp size={17} />}</span>
         <div className="file-caption">
           <div className="file-name" title={file?.name}>{file?.name ?? 'Choose file'}</div>
-          <span>{file ? 'Click to replace' : spec.accept.split(',').join('  ·  ')}</span>
+          <span id={`${id}-formats`}>{file ? 'Click to replace' : spec.accept.split(',').join(' · ')}</span>
         </div>
         {file && <button className="remove-file" type="button" disabled={disabled}
           aria-label={`Clear ${spec.title}`} onClick={() => onChange(null)}><X size={16} /></button>}
+      </div>
+    </div>
+  );
+}
+
+function WorkflowPreview({ selected, ready }) {
+  return (
+    <div className="flow-preview" aria-hidden="true">
+      <div className="flow-files">
+        {['ALS', 'IRL', 'DEL'].map((label, index) => (
+          <span className={selected[index] ? 'flow-selected' : ''} key={label}>
+            {selected[index] ? <Check size={14} /> : <FileSpreadsheet size={14} />}{label}
+          </span>
+        ))}
+      </div>
+      <span className="flow-line" />
+      <div className="flow-engine"><Workflow size={29} strokeWidth={1.7} /></div>
+      <span className="flow-line" />
+      <div className="flow-files flow-results">
+        {['CDMS', 'Mapping', 'Report'].map(label => (
+          <span className={ready ? 'flow-selected' : ''} key={label}>
+            {ready ? <Check size={14} /> : <Files size={14} />}{label}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -63,9 +104,18 @@ function App() {
   const [logs, setLogs] = useState([]);
   const [busy, setBusy] = useState(false);
   const activeWorker = useRef(null);
+  const outputs = useRef(null);
   const artifacts = result?.artifacts ?? [];
+  const selectedFiles = Object.keys(inputs).map(key => Boolean(files[key]));
+  const selectedCount = selectedFiles.filter(Boolean).length;
 
   useEffect(() => () => activeWorker.current?.terminate(), []);
+  useEffect(() => {
+    if (result && window.matchMedia('(max-width: 930px)').matches) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      outputs.current?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
+    }
+  }, [result]);
 
   function clearResults() {
     setResult(null);
@@ -133,17 +183,30 @@ function App() {
       <header className="topbar">
         <div className="header-inner">
           <div className="brand"><div className="brand-icon"><Workflow size={23} /></div><div>IRL Mapping<span>Study workspace</span></div></div>
-          <div className="local-label"><LockKeyhole size={15} /> Local processing</div>
+          <div className="creator">
+            <span className="creator-mark" aria-hidden="true">TR</span>
+            <div><span>Created by</span><strong>Tejasvin R</strong></div>
+          </div>
         </div>
       </header>
       <main className="workspace">
         <div className="page-heading">
-          <h1>Generate study mapping</h1>
-          <p>Select your ALS, IRL mapping reference, and DEL to generate all three outputs in one run.</p>
+          <div className="hero-copy">
+            <h1>Generate <span>study mapping</span></h1>
+            <p>Bring your ALS, IRL, and DEL files together to create the CDMS, Mapping ZIP, and study report in one run.</p>
+            <div className="local-label"><LockKeyhole size={14} /> Study files stay on your device</div>
+          </div>
+          <WorkflowPreview selected={selectedFiles} ready={Boolean(result)} />
         </div>
         <div className="work-grid">
           <form className="card input-card" onSubmit={submit}>
-            <div className="card-title"><div className="section-icon"><FileUp size={20} /></div><div><h2>Study inputs</h2><p>All three files are required.</p></div></div>
+            <div className="card-title">
+              <span className="section-icon"><FileUp size={20} /></span>
+              <div><h2>Study inputs</h2><p>Choose a file or drop it onto its upload area.</p></div>
+              <span className={`input-count ${selectedCount === 3 ? 'complete' : ''}`} aria-live="polite">
+                {selectedCount === 3 && <Check size={13} />}{selectedCount} of 3 selected
+              </span>
+            </div>
             <div className="fields-grid">
               {Object.entries(inputs).map(([key, spec]) => <FilePicker key={key} id={key} spec={spec}
                 file={files[key]} disabled={busy} onChange={file => {
@@ -151,6 +214,7 @@ function App() {
                   clearResults();
                 }} />)}
             </div>
+            {error && !status && <div className="error-message input-error" role="alert">{error}</div>}
             <div className="actions">
               <button className="primary-button" type="submit" disabled={busy}>
                 {busy ? <><LoaderCircle className="spin" size={17} /> Generating…</> :
@@ -159,15 +223,18 @@ function App() {
               {busy && <button type="button" className="cancel-button" onClick={cancel}>Cancel run</button>}
             </div>
           </form>
-          <section className="card output-card" aria-label="Outputs">
-            <div className="card-title"><div className="section-icon output-icon"><Files size={20} /></div><div><h2>Outputs</h2><p>Download each file when it’s ready.</p></div></div>
+          <section className="card output-card" aria-label="Outputs" ref={outputs}>
+            <div className="card-title">
+              <span className="section-icon output-icon"><Files size={20} /></span>
+              <div><h2>Outputs</h2><p>{result ? 'Download a file or get the full bundle.' : 'Available after you generate the mapping.'}</p></div>
+            </div>
             {status && <div className={`status ${error ? 'status-error' : ''}`} role="status">
               {busy ? <LoaderCircle className="spin" size={17} /> : error ? <CircleAlert size={17} /> : artifacts.length ? <Check size={17} /> : null}
               {status}
             </div>}
-            {error && <div className="error-message" role="alert">{error}</div>}
+            {error && status && <div className="error-message" role="alert">{error}</div>}
             {!artifacts.length && <ul className="planned-outputs">
-              {plannedOutputs.map(([label, format]) => <li key={label}><FileSpreadsheet size={18} />
+              {plannedOutputs.map(([label, format, Icon]) => <li key={label}><span className="output-file-icon"><Icon size={19} /></span>
                 <span>{label}</span><span className="output-format">{format}</span>
               </li>)}
             </ul>}
@@ -175,13 +242,12 @@ function App() {
               onClick={() => downloadFile(result.bundle)}><ArrowDownToLine size={17} /> Download all</button>}
             {artifacts.length > 0 && <ul className="downloads">
               {artifacts.map(file => <li key={file.name}>
-                <FileSpreadsheet size={19} />
+                <span className="output-file-icon">{file.name.endsWith('.zip') ? <Archive size={19} /> : <FileSpreadsheet size={19} />}</span>
                 <div><strong>{file.label}</strong><span>{file.name}</span></div>
                 <button type="button" title={`Download ${file.label}`} aria-label={`Download ${file.label}`}
                   onClick={() => downloadFile(file)}><ArrowDownToLine size={18} /></button>
               </li>)}
             </ul>}
-            <div className="privacy"><LockKeyhole size={15} /><span>Study files stay in this browser.</span></div>
           </section>
         </div>
         {logs.length > 0 && <details className="card logs" open={Boolean(error)}>
@@ -189,7 +255,6 @@ function App() {
           <pre>{logs.join('\n')}</pre>
         </details>}
       </main>
-      <footer className="site-footer">Created by Tejasvin R</footer>
     </>
   );
 }
