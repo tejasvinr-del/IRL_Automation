@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Archive, ArrowDownToLine, ArrowRight, Check, ChevronDown, CircleAlert, Database,
-  FileSpreadsheet, FileUp, Files, ListChecks, LoaderCircle, LockKeyhole, Workflow, X,
+  FileSpreadsheet, FileUp, Files, ListChecks, LoaderCircle, Workflow, X,
 } from 'lucide-react';
+import ReportView from './ReportView.jsx';
 import './styles.css';
 
 const inputs = {
@@ -58,30 +59,6 @@ function FilePicker({ id, spec, file, disabled, onChange }) {
   );
 }
 
-function WorkflowPreview({ selected, ready }) {
-  return (
-    <div className="flow-preview" aria-hidden="true">
-      <div className="flow-files">
-        {['ALS', 'IRL', 'DEL'].map((label, index) => (
-          <span className={selected[index] ? 'flow-selected' : ''} key={label}>
-            {selected[index] ? <Check size={14} /> : <FileSpreadsheet size={14} />}{label}
-          </span>
-        ))}
-      </div>
-      <span className="flow-line" />
-      <div className="flow-engine"><Workflow size={29} strokeWidth={1.7} /></div>
-      <span className="flow-line" />
-      <div className="flow-files flow-results">
-        {['CDMS', 'Mapping', 'Report'].map(label => (
-          <span className={ready ? 'flow-selected' : ''} key={label}>
-            {ready ? <Check size={14} /> : <Files size={14} />}{label}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function downloadFile(file) {
   const url = URL.createObjectURL(new Blob([file.data], {
     type: file.name.endsWith('.zip') ? 'application/zip' :
@@ -106,8 +83,7 @@ function App() {
   const activeWorker = useRef(null);
   const outputs = useRef(null);
   const artifacts = result?.artifacts ?? [];
-  const selectedFiles = Object.keys(inputs).map(key => Boolean(files[key]));
-  const selectedCount = selectedFiles.filter(Boolean).length;
+  const selectedCount = Object.values(files).filter(Boolean).length;
 
   useEffect(() => () => activeWorker.current?.terminate(), []);
   useEffect(() => {
@@ -190,19 +166,11 @@ function App() {
         </div>
       </header>
       <main className="workspace">
-        <div className="page-heading">
-          <div className="hero-copy">
-            <h1>Generate <span>study mapping</span></h1>
-            <p>Bring your ALS, IRL, and DEL files together to create the CDMS, Mapping ZIP, and study report in one run.</p>
-            <div className="local-label"><LockKeyhole size={14} /> Study files stay on your device</div>
-          </div>
-          <WorkflowPreview selected={selectedFiles} ready={Boolean(result)} />
-        </div>
         <div className="work-grid">
           <form className="card input-card" onSubmit={submit}>
             <div className="card-title">
               <span className="section-icon"><FileUp size={20} /></span>
-              <div><h2>Study inputs</h2><p>Choose a file or drop it onto its upload area.</p></div>
+              <div><h1>Study inputs</h1><p>Choose a file or drop it onto its upload area.</p></div>
               <span className={`input-count ${selectedCount === 3 ? 'complete' : ''}`} aria-live="polite">
                 {selectedCount === 3 && <Check size={13} />}{selectedCount} of 3 selected
               </span>
@@ -248,8 +216,10 @@ function App() {
                   onClick={() => downloadFile(file)}><ArrowDownToLine size={18} /></button>
               </li>)}
             </ul>}
+            {result && <a className="report-link" href="#del-report">View DEL report <ArrowRight size={16} /></a>}
           </section>
         </div>
+        {result && <ReportView report={result.report} />}
         {logs.length > 0 && <details className="card logs" open={Boolean(error)}>
           <summary>Processing log <ChevronDown size={16} /></summary>
           <pre>{logs.join('\n')}</pre>

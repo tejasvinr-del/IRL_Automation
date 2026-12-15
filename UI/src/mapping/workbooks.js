@@ -87,6 +87,15 @@ function addStandardDomainCheck(sheet, mappedDomains, formRows) {
   }
 }
 
+function reportTable(sheet, firstColumn, columnCount, rowCount) {
+  const values = row => Array.from({ length: columnCount }, (_, index) =>
+    sheet.getCell(row, firstColumn + index).value ?? null);
+  return {
+    columns: values(1),
+    rows: Array.from({ length: rowCount }, (_, index) => values(index + 2)),
+  };
+}
+
 export async function reportWorkbook(missing, forms, dates, domains) {
   const book = new ExcelJS.Workbook();
   const report = addSheet(book, 'Report', ['Source Dataset', 'Source Variable', 'Target Dataset', 'Target Variable'],
@@ -94,11 +103,19 @@ export async function reportWorkbook(missing, forms, dates, domains) {
   addStandardDomainCheck(report, domains, forms);
   const order = ['Missing in ALS', 'Mapped', 'Not applicable'];
   forms.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]) || compareText(a[1], b[1]) || compareText(a[2], b[2]));
-  addSheet(book, 'Forms', ['Status', 'Target Domain', 'IRL Reference Form', 'FormID', 'ALS Form OID', 'Source Dataset',
+  const formsSheet = addSheet(book, 'Forms', ['Status', 'Target Domain', 'IRL Reference Form', 'FormID', 'ALS Form OID', 'Source Dataset',
     'Direct fields', 'Date fields', 'Time fields'], forms, [19, 25, 57, 25, 25, 32, 15, 14, 14]);
   dates.sort((a, b) => compareText(a[0], b[0]) || compareText(a[1], b[1]));
-  addSheet(book, 'Date Variables', ['Target Domain', 'ALS Form OID', 'IRL Reference Form', 'Source Date (Raw)',
+  const datesSheet = addSheet(book, 'Date Variables', ['Target Domain', 'ALS Form OID', 'IRL Reference Form', 'Source Date (Raw)',
     'Converted Date (DAT/DTC)', 'DT Target', 'DY Target', 'EDY Target', 'Missing from DEL'],
   dates, [25, 25, 52, 30, 27, 23, 23, 23, 48]);
-  return encode(book);
+  return {
+    data: await encode(book),
+    preview: {
+      'DEL Missing': reportTable(report, 1, 4, missing.length),
+      'Standard Domains': reportTable(report, 6, 3, standardDomains.length),
+      Forms: reportTable(formsSheet, 1, 9, forms.length),
+      'Date Variables': reportTable(datesSheet, 1, 9, dates.length),
+    },
+  };
 }

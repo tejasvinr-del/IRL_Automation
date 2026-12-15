@@ -88,15 +88,16 @@ export async function generateMapping(files, { status = () => {}, log = () => {}
   }
   log(`Domains mapped: ${mapped.length}. Rows missing from DEL: ${missingDel.length}.`);
 
+  const { data: reportData, preview: report } = await reportWorkbook(missingDel, formsReport, datesReport, mapped);
   const artifacts = [
     { name: `${safeFilename(als.study)} Clinical Database Mapping Specification-V1.0 ${fileDate}.xlsx`,
       label: 'CDMS specification', data: await cdmsWorkbook(cdms) },
     { name: `${prefix}${fileDate}_${fileTime}.zip`, label: 'IRL Mapping ZIP',
       data: zipSync(workbookFiles, { level: 0 }) },
     { name: `${safeFilename(als.study)}_Report_${fileDate}_${fileTime}.xlsx`, label: 'Study & DEL report',
-      data: await reportWorkbook(missingDel, formsReport, datesReport, mapped) },
+      data: reportData },
   ];
   const bundle = { name: `${safeFilename(als.study)}_IRL_Auto_Maps_${fileDate}_${hours}:${minutes}.zip`,
     data: zipSync(Object.fromEntries(artifacts.map(file => [file.name, file.data])), { level: 0 }) };
-  return { artifacts, bundle };
+  return { artifacts, bundle, report };
 }
