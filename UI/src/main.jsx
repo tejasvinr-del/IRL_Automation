@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Archive, ArrowDownToLine, ArrowRight, Check, ChevronDown, CircleAlert, Database,
+  Archive, ArrowDownToLine, ArrowRight, Check, CircleAlert, Database,
   FileSpreadsheet, FileUp, Files, ListChecks, LoaderCircle, Workflow, X,
 } from 'lucide-react';
 import ReportView from './ReportView.jsx';
@@ -22,8 +22,8 @@ function FilePicker({ id, spec, file, disabled, onChange }) {
   const [dragging, setDragging] = useState(false);
   const Icon = spec.icon;
   return (
-    <div className="picker">
-      <span className={`input-icon input-icon--${id}`} aria-hidden="true"><Icon size={19} /></span>
+    <div className={`picker picker--${id}${file ? ' picker-selected' : ''}`}>
+      <span className="input-icon" aria-hidden="true"><Icon size={23} /></span>
       <div className="picker-content">
         <label htmlFor={id}>{spec.title}</label>
         <p id={`${id}-help`} className="field-help">{spec.help}</p>
@@ -47,10 +47,10 @@ function FilePicker({ id, spec, file, disabled, onChange }) {
             if (chosen) onChange(chosen);
             event.target.value = '';
           }} />
-        <span className="file-icon" aria-hidden="true">{file ? <Check size={17} /> : <FileUp size={17} />}</span>
+        <span className="file-icon" aria-hidden="true">{file ? <Check size={18} /> : <FileUp size={18} />}</span>
         <div className="file-caption">
-          <div className="file-name" title={file?.name}>{file?.name ?? 'Choose file'}</div>
-          <span id={`${id}-formats`}>{file ? 'Click to replace' : spec.accept.split(',').join(' · ')}</span>
+          <div className="file-name" title={file?.name}>{file?.name ?? (dragging ? 'Drop file here' : 'Choose file or drop here')}</div>
+          <span id={`${id}-formats`}>{file ? 'Ready · Click to replace' : spec.accept.split(',').map(ext => ext.slice(1).toUpperCase()).join(' · ')}</span>
         </div>
         {file && <button className="remove-file" type="button" disabled={disabled}
           aria-label={`Clear ${spec.title}`} onClick={() => onChange(null)}><X size={16} /></button>}
@@ -78,7 +78,6 @@ function App() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
-  const [logs, setLogs] = useState([]);
   const [busy, setBusy] = useState(false);
   const activeWorker = useRef(null);
   const outputs = useRef(null);
@@ -97,7 +96,6 @@ function App() {
     setResult(null);
     setError('');
     setStatus('');
-    setLogs([]);
   }
 
   function submit(event) {
@@ -126,7 +124,6 @@ function App() {
     worker.onmessage = ({ data }) => {
       if (activeWorker.current !== worker) return;
       if (data.type === 'status') setStatus(data.message);
-      if (data.type === 'log') setLogs(lines => [...lines, data.message]);
       if (data.type === 'error') {
         setError(data.message);
         setStatus('Run failed');
@@ -170,7 +167,7 @@ function App() {
           <form className="card input-card" onSubmit={submit}>
             <div className="card-title">
               <span className="section-icon"><FileUp size={20} /></span>
-              <div><h1>Study inputs</h1><p>Choose a file or drop it onto its upload area.</p></div>
+              <div><h1>Study inputs</h1><p>Upload all three study files to generate your outputs.</p></div>
               <span className={`input-count ${selectedCount === 3 ? 'complete' : ''}`} aria-live="polite">
                 {selectedCount === 3 && <Check size={13} />}{selectedCount} of 3 selected
               </span>
@@ -195,6 +192,8 @@ function App() {
             <div className="card-title">
               <span className="section-icon output-icon"><Files size={20} /></span>
               <div><h2>Outputs</h2><p>{result ? 'Download a file or get the full bundle.' : 'Available after you generate the mapping.'}</p></div>
+              {result && <button className="primary-button download-all" type="button"
+                onClick={() => downloadFile(result.bundle)}><ArrowDownToLine size={17} /> Download all</button>}
             </div>
             {status && <div className={`status ${error ? 'status-error' : ''}`} role="status">
               {busy ? <LoaderCircle className="spin" size={17} /> : error ? <CircleAlert size={17} /> : artifacts.length ? <Check size={17} /> : null}
@@ -206,8 +205,6 @@ function App() {
                 <span>{label}</span><span className="output-format">{format}</span>
               </li>)}
             </ul>}
-            {result && <button className="primary-button download-all" type="button"
-              onClick={() => downloadFile(result.bundle)}><ArrowDownToLine size={17} /> Download all</button>}
             {artifacts.length > 0 && <ul className="downloads">
               {artifacts.map(file => <li key={file.name}>
                 <span className="output-file-icon">{file.name.endsWith('.zip') ? <Archive size={19} /> : <FileSpreadsheet size={19} />}</span>
@@ -216,14 +213,9 @@ function App() {
                   onClick={() => downloadFile(file)}><ArrowDownToLine size={18} /></button>
               </li>)}
             </ul>}
-            {result && <a className="report-link" href="#del-report">View DEL report <ArrowRight size={16} /></a>}
           </section>
         </div>
         {result && <ReportView report={result.report} />}
-        {logs.length > 0 && <details className="card logs" open={Boolean(error)}>
-          <summary>Processing log <ChevronDown size={16} /></summary>
-          <pre>{logs.join('\n')}</pre>
-        </details>}
       </main>
     </>
   );
