@@ -189,6 +189,7 @@ function App() {
           <pre>{logs.join('\n')}</pre>
         </details>}
       </main>
+      <footer className="site-footer">Created by Tejasvin R</footer>
     </>
   );
 }
